@@ -1,1 +1,7 @@
 # ninepinpredict
+## NINEPIN BOWLING PREDICTION
+### Authors: Liilia Tõnisson
+Motivations: The main motivation for this project was the fact that I personally am a ninepin bowling player and even if I would not get anything relevant out of this project, it would still at least be a fun ride to do something related to your beloved hobby. In terms of "business goals", I am hoping to use the model to make better decisions about which opponents to select in club games and even guess, who should belong to the national team.
+The premise of this project is very simple - given an input of player name, amount of throws, gender, date and location, the model will try to predict the player's score.
+If anyone would like to repeat the analysis, it is pretty simple, you should just clone the repository (using git clone), the file all_bowling_performances.csv should contain all the necessary data, combined from single tournaments starting in the year 2000 up to 2026 and club games starting from the year 2020 to 2026. This table can then be used to clean and edit the data as much as you wish, but it is pretty much ready for use in model training. I trained a random forest classifier on it, using MAE as my success measure.
+The training folder contains all the necessary files for training, testing and configuring the model.
