@@ -421,7 +421,8 @@ with PdfPages(pdf_path) as pdf:
 
     ax.hist(
         df["signed_error"],
-        bins=30
+        bins=30,
+        color="orange"
     )
 
     ax.axvline(
