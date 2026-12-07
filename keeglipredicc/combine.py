@@ -5,45 +5,70 @@ import pandas as pd
 club = pd.read_csv("exports/performances.csv")
 tournaments = pd.read_csv("tournament_performances.csv")
 
-# Prepare club match data
+
+# --------------------------------------------------
+# 1. PREPARE CLUB MATCH DATA
+# --------------------------------------------------
+
 club_clean = pd.DataFrame({
     "player_name": (
         club["first_name"].fillna("").astype(str) + " " +
         club["last_name"].fillna("").astype(str)
     ).str.strip(),
-    "throws": club["throws"],
+
+    "throws": pd.to_numeric(club["throws"], errors="coerce"),
     "gender": club["gender"],
-    "date": club["match_date"],
+    "date": pd.to_datetime(
+        club["match_date"],
+        errors="coerce",
+        dayfirst=True
+    ),
     "location": club["location"],
-    "total_score": club["total"]
+    "total_score": pd.to_numeric(club["total"], errors="coerce")
 })
 
-# Prepare tournament data
+
+# --------------------------------------------------
+# 2. PREPARE TOURNAMENT DATA
+# --------------------------------------------------
+
 tournament_clean = pd.DataFrame({
     "player_name": tournaments["player_name"],
-    "throws": tournaments["throws"],
+
+    "throws": pd.to_numeric(tournaments["throws"], errors="coerce"),
     "gender": tournaments["gender"],
-    "date": tournaments["date"],
+
+    # Tournament dates are in ISO format: YYYY-MM-DD
+    "date": pd.to_datetime(
+        tournaments["date"],
+        format="%Y-%m-%d",
+        errors="coerce"
+    ),
+
     "location": tournaments["location"],
-    "total_score": tournaments["total"]
+    "total_score": pd.to_numeric(tournaments["total"], errors="coerce")
 })
 
-# Combine both datasets
+
+# --------------------------------------------------
+# 3. COMBINE DATASETS
+# --------------------------------------------------
+
 df = pd.concat(
     [club_clean, tournament_clean],
     ignore_index=True
 )
 
-# Clean data types
+
+# --------------------------------------------------
+# 4. CLEAN DATA
+# --------------------------------------------------
+
 df["player_name"] = df["player_name"].astype("string").str.strip()
 df["gender"] = df["gender"].astype("string").str.upper().str.strip()
 df["location"] = df["location"].astype("string").str.strip()
 
-df["throws"] = pd.to_numeric(df["throws"], errors="coerce")
-df["total_score"] = pd.to_numeric(df["total_score"], errors="coerce")
-df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=True)
-
-# Remove rows with missing essential information
+# Remove rows missing essential information
 df = df.dropna(subset=[
     "player_name",
     "throws",
@@ -52,35 +77,57 @@ df = df.dropna(subset=[
     "total_score"
 ])
 
-# Remove rows with invalid values
+# Remove invalid values
 df = df[
     (df["player_name"] != "") &
     (df["throws"] > 0) &
-    (df["total_score"] >= 0)
+    (df["total_score"] >= 230)
 ]
 
-# Remove duplicate performances
+location_mapping = {
+    "Tallinn": "Tallinn",
+    "Mustamäe Keegel": "Tallinn",
+    "Mustamäe keeglisaal": "Tallinn"
+}
+df["location"] = df["location"].replace(location_mapping)
+
+# Remove exact duplicates
 df = df.drop_duplicates()
 
-# Sort by date
+# Sort chronologically
 df = df.sort_values("date").reset_index(drop=True)
 
-# Save the cleaned dataset
+
+# --------------------------------------------------
+# 5. SAVE DATASET
+# --------------------------------------------------
+
 df.to_csv(
     "all_bowling_performances.csv",
     index=False,
     encoding="utf-8-sig"
 )
 
-# Display a summary
+
+# --------------------------------------------------
+# 6. SUMMARY
+# --------------------------------------------------
+
 print("Dataset successfully created!")
+
 print("Total performances:", len(df))
 print("Unique players:", df["player_name"].nunique())
-print("\nColumns:")
-print(df.columns.tolist())
-print("\nPerformances by gender:")
-print(df["gender"].value_counts())
-print("\nPerformances by number of throws:")
-print(df["throws"].value_counts())
+
+print("\nThrow counts:")
+print(df["throws"].value_counts().sort_index())
+
+print("\nDate range:")
+print("From:", df["date"].min())
+print("To:", df["date"].max())
+
+print("\nMissing values:")
+print(df.isna().sum())
+
 print("\nFirst rows:")
 print(df.head())
+
